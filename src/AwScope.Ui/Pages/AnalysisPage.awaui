@@ -1,0 +1,178 @@
+<div class="page analysis-page">
+    <div class="toolbar analysis-toolbar">
+        <text class="toolbar-label">分析对象</text>
+        <ComboBox ItemsSource="@CaptureNames"
+                  SelectedIndex="@ActiveIndex"
+                  SelectedIndexChanged="OnTargetChanged"
+                  AriaLabel="分析对象"
+                  Class="analysis-target" />
+        <text class="tiny muted analysis-meta">@ActiveMeta</text>
+        <div class="toolbar-spacer"></div>
+        <text class="tiny muted">共 @CaptureCount 条捕获</text>
+    </div>
+
+    @if (!HasActive)
+    {
+        <div class="empty-state">
+            <text class="empty-title">还没有可分析的捕获</text>
+            <text class="empty-desc">在「实时示波器」等待单次触发完成，或点「保存当前帧」，捕获会自动出现在这里。</text>
+            <Button IsAccent="true" @onclick="GoScope">去实时示波器</Button>
+        </div>
+    }
+    else
+    {
+        <div class="analysis-scroll">
+            <div class="analysis-card">
+                <div class="analysis-card-head">
+                    <div class="chart-card-titles">
+                        <text class="card-title">时域波形 · LineChart</text>
+                        <text class="card-desc">捕获帧的原始波形：X = 时间 (ms)，Y = 电压 (V) · 悬停查看数值，十字光标辅助读数</text>
+                    </div>
+                    <div class="analysis-controls">
+                        <CheckBox IsChecked="@_smooth.Value" IsCheckedChanged="v => _smooth.Value = v == true">平滑</CheckBox>
+                        <CheckBox IsChecked="@_area.Value" IsCheckedChanged="v => _area.Value = v == true">面积填充</CheckBox>
+                        <CheckBox IsChecked="@_showCh1.Value" IsEnabled="@Ch1On" IsCheckedChanged="v => _showCh1.Value = v == true">CH1</CheckBox>
+                        <CheckBox IsChecked="@_showCh2.Value" IsEnabled="@Ch2On" IsCheckedChanged="v => _showCh2.Value = v == true">CH2</CheckBox>
+                    </div>
+                </div>
+                <LineChart Series="@LineSeries"
+                           Smooth="@_smooth.Value"
+                           ShowLegend="true"
+                           ShowGridLines="true"
+                           ShowAxes="true"
+                           ShowCrosshair="true"
+                           ShowTooltip="true"
+                           YTickCount="5"
+                           Width="2400"
+                           Height="300"
+                           Padding="@LinePadding" />
+            </div>
+
+            <div class="analysis-grid">
+                <div class="analysis-card">
+                    <div class="analysis-card-head">
+                        <div class="chart-card-titles">
+                            <text class="card-title">谐波幅值 · BarChart</text>
+                            <text class="card-desc">捕获帧做窗函数 DFT 投影：1–10 次谐波的峰值幅度 (V)</text>
+                        </div>
+                        <div class="analysis-controls">
+                            <ToggleButton IsChecked="@_barStacked.Value" IsCheckedChanged="v => _barStacked.Value = v">堆叠</ToggleButton>
+                            <CheckBox IsChecked="@_showBarLabels.Value" IsCheckedChanged="v => _showBarLabels.Value = v == true">数值标签</CheckBox>
+                        </div>
+                    </div>
+                    <BarChart Series="@BarSeries"
+                              Categories="@HarmonicsCategories"
+                              Mode="@(_barStacked.Value ? BarChartMode.Stacked : BarChartMode.Grouped)"
+                              ShowValueLabels="@_showBarLabels.Value"
+                              ShowLegend="true"
+                              ShowGridLines="true"
+                              ShowAxes="true"
+                              YTickCount="5"
+                              Width="1200"
+                              Height="272" />
+                </div>
+
+                <div class="analysis-card">
+                    <div class="analysis-card-head">
+                        <div class="chart-card-titles">
+                            <text class="card-title">能量构成 · PieChart</text>
+                            <text class="card-desc">基波 / 谐波 / 噪声 / 直流 四部分功率占总功率的百分比</text>
+                        </div>
+                        <div class="analysis-controls">
+                            <ToggleButton IsChecked="@_pieDonut.Value" IsCheckedChanged="v => _pieDonut.Value = v">环形</ToggleButton>
+                            <ComboBox ItemsSource="@_channelLabels"
+                                      SelectedIndex="@PieChannel"
+                                      SelectedIndexChanged="OnPieChannelChanged"
+                                      AriaLabel="能量构成通道" />
+                        </div>
+                    </div>
+                    <PieChart Slices="@PieSlices"
+                              InnerRadiusRatio="@(_pieDonut.Value ? 0.62f : 0f)"
+                              StartAngleDegrees="-90"
+                              ShowSliceLabels="true"
+                              HoverOffset="6"
+                              ShowLegend="true"
+                              Width="1200"
+                              Height="272" />
+                </div>
+            </div>
+
+            <div class="analysis-grid">
+                <div class="analysis-card">
+                    <div class="analysis-card-head">
+                        <div class="chart-card-titles">
+                            <text class="card-title">XY 模式 · ScatterChart</text>
+                            <text class="card-desc">@ScatterDescription</text>
+                        </div>
+                        <div class="analysis-controls">
+                            <text class="badge">@ScatterPointCount 点</text>
+                        </div>
+                    </div>
+                    <ScatterChart Series="@ScatterSeriesList"
+                                  ShowGridLines="true"
+                                  ShowAxes="true"
+                                  ShowLegend="true"
+                                  ShowTooltip="true"
+                                  ShowCrosshair="false"
+                                  XTickCount="5"
+                                  YTickCount="5"
+                                  Width="1200"
+                                  Height="272" />
+                </div>
+
+                <div class="analysis-card">
+                    <div class="analysis-card-head">
+                        <div class="chart-card-titles">
+                            <text class="card-title">分段 OHLC · CandlestickChart</text>
+                            <text class="card-desc">32 段：开 = 段首、收 = 段末、高 = 段内峰、低 = 段内谷（绿涨红跌）</text>
+                        </div>
+                        <div class="analysis-controls">
+                            <ComboBox ItemsSource="@_channelLabels"
+                                      SelectedIndex="@OhlcChannel"
+                                      SelectedIndexChanged="OnOhlcChannelChanged"
+                                      AriaLabel="OHLC 通道" />
+                        </div>
+                    </div>
+                    <CandlestickChart Candles="@Candles"
+                                      SeriesName="@OhlcSeriesName"
+                                      CandleWidthRatio="0.65f"
+                                      ShowGridLines="true"
+                                      ShowAxes="true"
+                                      ShowLegend="true"
+                                      YTickCount="5"
+                                      Width="1200"
+                                      Height="272" />
+                </div>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-card-head">
+                    <div class="chart-card-titles">
+                        <text class="card-title">采样点明细 · DataGrid</text>
+                        <text class="card-desc">@SampleRows.Count 行 · 虚拟化 · 点击列头排序 · 选中一行查看该采样点的读数</text>
+                    </div>
+                    <div class="analysis-controls">
+                        <text class="badge">@SampleRows.Count 行</text>
+                    </div>
+                </div>
+                <div class="sample-readout">
+                    <text class="readout-text">@_sampleSelection.Value</text>
+                </div>
+                <div class="grid-host sample-grid-host">
+                    <DataGrid ItemsSource="@SampleRows"
+                              Columns="@Columns"
+                              IsReadOnly="true"
+                              CanUserSortColumns="true"
+                              SelectionMode="AwAUI.Controls.DataGrid.SelectionMode.Single"
+                              HeadersVisibility="AwAUI.Controls.DataGrid.DataGridHeadersVisibility.Column"
+                              GridLines="AwAUI.Controls.DataGrid.DataGridGridLines.Horizontal"
+                              RowHeight="30"
+                              IsVirtualized="true"
+                              Overscan="4"
+                              SelectionChanged="OnSampleSelection"
+                              Style="flex:1;min-height:0;" />
+                </div>
+            </div>
+        </div>
+    }
+</div>

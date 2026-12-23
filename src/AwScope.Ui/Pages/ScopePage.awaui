@@ -1,0 +1,141 @@
+<div class="page scope-page">
+    <InfoBar Severity="@_eng.BannerSeverity"
+             Title="@_eng.BannerTitle"
+             Message="@_eng.BannerMessage"
+             IsClosable="false" />
+
+    <div class="toolbar scope-toolbar">
+        <ToggleButton IsChecked="@_eng.IsRunning" IsCheckedChanged="OnRunToggled" Class="run-toggle">
+            @(_eng.IsRunning ? "⏸ 暂停" : "▶ 运行")
+        </ToggleButton>
+        <Button IsAccent="true" @onclick="OnSingleClick">@SingleButtonText</Button>
+        <Button @onclick="OnAutoSetup">
+            <Icon Document="@LucideIcons.RefreshCw" Size="14px" />
+            <text>自动设置</text>
+        </Button>
+        <Button @onclick="OnClear">清除</Button>
+        <div class="toolbar-spacer"></div>
+        <text class="toolbar-label">预设</text>
+        <ComboBox ItemsSource="@PresetCatalog.Names"
+                  SelectedIndex="@_m.PresetIndex"
+                  SelectedIndexChanged="OnPresetChanged"
+                  AriaLabel="预设方案" />
+        <Button @onclick="OnApplyPreset">应用</Button>
+        <Button @onclick="OnSaveFrame">保存当前帧</Button>
+    </div>
+
+    <div class="scope-layout">
+        <div class="scope-side">
+            <div class="side-section">
+                <text class="section-title">通道参数</text>
+                <TabControl Items="@ChannelTabs"
+                            SelectedIndex="@_m.SelectedChannelTab"
+                            SelectedIndexChanged="OnChannelTabChanged"
+                            TabListLabel="通道" />
+            </div>
+
+            <div class="side-section">
+                <Expander Header="@("触发设置")" DefaultIsExpanded="true">
+                    <div class="form-col">
+                        <div class="form-row">
+                            <text class="field-label">触发源</text>
+                            <ComboBox ItemsSource="@_triggerLabels"
+                                      SelectedIndex="@_m.TriggerSource"
+                                      SelectedIndexChanged="OnTriggerSourceChanged"
+                                      AriaLabel="触发源" />
+                        </div>
+                        <div class="form-row">
+                            <text class="field-label">边沿</text>
+                            <div class="inline-options">
+                                <RadioButton GroupName="triggerEdge"
+                                             IsChecked="@(_m.TriggerEdge == 0)"
+                                             IsCheckedChanged="OnRisingEdge">上升沿</RadioButton>
+                                <RadioButton GroupName="triggerEdge"
+                                             IsChecked="@(_m.TriggerEdge == 1)"
+                                             IsCheckedChanged="OnFallingEdge">下降沿</RadioButton>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <text class="field-label">电平</text>
+                            <NumericUpDown Value="@_m.TriggerLevel"
+                                           ValueChanged="OnTriggerLevelChanged"
+                                           Minimum="-5" Maximum="5" Increment="0.05" FormatString="0.00"
+                                           AriaLabel="触发电平 V" />
+                            <text class="unit">V</text>
+                        </div>
+                        <text class="tiny muted">单次捕获 2048 点 · 预触发 512 点（25%）· 施密特迟滞防抖</text>
+                    </div>
+                </Expander>
+            </div>
+
+            <div class="side-section">
+                <Expander Header="@("显示设置")" DefaultIsExpanded="true">
+                    <div class="form-col">
+                        <div class="form-row">
+                            <text class="field-label">时基</text>
+                            <ComboBox ItemsSource="@ScopeOptions.TimePerDivLabels"
+                                      SelectedIndex="@_m.TimePerDivIndex"
+                                      SelectedIndexChanged="OnTimeBaseChanged"
+                                      AriaLabel="时基" />
+                        </div>
+                        <div class="form-row">
+                            <text class="field-label">垂直</text>
+                            <ComboBox ItemsSource="@ScopeOptions.VoltsPerDivLabels"
+                                      SelectedIndex="@_m.VoltsPerDivIndex"
+                                      SelectedIndexChanged="OnVoltsPerDivChanged"
+                                      AriaLabel="垂直刻度" />
+                        </div>
+                        <div class="form-row">
+                            <text class="field-label">采样率</text>
+                            <ComboBox ItemsSource="@ScopeOptions.SampleRateLabels"
+                                      SelectedIndex="@_m.SampleRateIndex"
+                                      SelectedIndexChanged="OnSampleRateChanged"
+                                      AriaLabel="采样率" />
+                        </div>
+                        <div class="form-row form-row-check">
+                            <ToggleSwitch IsChecked="@_m.ShowGrid" IsCheckedChanged="OnGridChanged">显示网格</ToggleSwitch>
+                        </div>
+                        <div class="form-row form-row-check">
+                            <ToggleSwitch IsChecked="@_m.ShowCrosshair" IsCheckedChanged="OnCrosshairChanged">显示十字光标</ToggleSwitch>
+                        </div>
+                    </div>
+                </Expander>
+            </div>
+        </div>
+
+        <div class="scope-main">
+            <MetricsPanel />
+
+            <div class="chart-card">
+                <div class="chart-card-head">
+                    <div class="chart-card-titles">
+                        <text class="card-title">实时波形</text>
+                        <text class="card-desc">StreamingLineChart · 环形缓冲 · X = 时间 (ms) · Y = 电压 (V)</text>
+                    </div>
+                    <div class="chart-badges">
+                        <text class="badge">@_m.WindowSamples 点窗口</text>
+                        <text class="badge badge-blue">STREAMING</text>
+                    </div>
+                </div>
+                <div class="live-chart-wrap">@AppServices.LiveChartHost</div>
+                <CursorReadoutBar />
+            </div>
+
+            @if (_eng.Phase == EnginePhase.Collecting)
+            {
+                <div class="capture-progress-row">
+                    <ProgressRing IsIndeterminate="true" Diameter="16" Thickness="2" />
+                    <text class="tiny">触发后采集 @((int)_eng.CaptureProgress) / 2048 点</text>
+                    <ProgressBar Value="@_eng.CaptureProgress" Maximum="2048" />
+                </div>
+            }
+            else if (_eng.Phase == EnginePhase.Armed)
+            {
+                <div class="capture-progress-row">
+                    <ProgressRing IsIndeterminate="true" Diameter="16" Thickness="2" />
+                    <text class="tiny">等待触发条件满足… 再点「取消等待」可取消</text>
+                </div>
+            }
+        </div>
+    </div>
+</div>

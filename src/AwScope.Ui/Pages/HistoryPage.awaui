@@ -1,0 +1,77 @@
+<div class="page history-page">
+    <InfoBar Severity="@_sev.Value" Title="@_title.Value" Message="@_message.Value" IsClosable="false" />
+
+    <div class="toolbar history-toolbar">
+        <TextBox Text="@_search.Value"
+                 TextChanged="OnSearchChanged"
+                 Watermark="搜索名称 / 备注 / 波形…"
+                 Class="search-box"
+                 AriaLabel="搜索捕获记录" />
+        <ComboBox ItemsSource="@_waveFilterLabels"
+                  SelectedIndex="@_waveFilter.Value"
+                  SelectedIndexChanged="OnWaveFilterChanged"
+                  AriaLabel="按波形筛选" />
+        <Button @onclick="OnResetFilter">重置筛选</Button>
+        <div class="toolbar-spacer"></div>
+        <Button IsEnabled="@(_selectedCount.Value > 0)" @onclick="OnLoadSelected">载入分析</Button>
+        <Button IsEnabled="@(_selectedCount.Value > 0)" @onclick="OnDeleteSelected">删除选中</Button>
+        <MenuFlyout Trigger="@("导出 CSV")" MenuAriaLabel="导出 CSV 菜单">
+            <MenuFlyoutItem OnClick="@(_ => ExportFiltered())">导出当前筛选结果（@FilteredRows.Count 条）</MenuFlyoutItem>
+            <MenuFlyoutItem OnClick="@(_ => ExportSelected())">导出选中（@_selectedCount.Value 条）</MenuFlyoutItem>
+            <MenuFlyoutItem OnClick="@(_ => ExportAll())">导出全部（@_store.Captures.Count 条）</MenuFlyoutItem>
+        </MenuFlyout>
+        <MenuFlyout Trigger="@("更多 ⋯")" MenuAriaLabel="更多操作">
+            <MenuFlyoutItem OnClick="@(_ => OnRestoreExamples())">恢复示例数据（6 条）</MenuFlyoutItem>
+            <MenuFlyoutItem OnClick="@(_ => OnClearHistory())">清空历史</MenuFlyoutItem>
+        </MenuFlyout>
+    </div>
+
+    <div class="history-capacity">
+        <text class="tiny muted">历史容量 @_store.Captures.Count / 100</text>
+        <ProgressBar Value="@_store.Captures.Count" Maximum="100" Style="width:180px;" />
+        <div class="toolbar-spacer"></div>
+        <text class="tiny muted">共 @_store.Captures.Count 条 · 当前筛选 @FilteredRows.Count 条 · 已选 @_selectedCount.Value 条</text>
+    </div>
+
+    @if (_store.Captures.Count == 0)
+    {
+        <div class="empty-state">
+            <text class="empty-title">捕获历史为空</text>
+            <text class="empty-desc">到「实时示波器」点「单次触发 / 保存当前帧」生成新捕获，或恢复 6 条示例数据。</text>
+            <div class="empty-actions">
+                <Button IsAccent="true" @onclick="OnRestoreExamples">恢复示例数据</Button>
+                <Button @onclick="GoScope">去实时示波器</Button>
+            </div>
+        </div>
+    }
+    else if (FilteredRows.Count == 0)
+    {
+        <div class="empty-state">
+            <text class="empty-title">没有符合筛选条件的记录</text>
+            <text class="empty-desc">试试换一个关键词或波形筛选，或重置筛选查看全部 @_store.Captures.Count 条捕获。</text>
+            <Button IsAccent="true" @onclick="OnResetFilter">重置筛选</Button>
+        </div>
+    }
+    else
+    {
+        <div class="grid-host history-grid-host">
+            <DataGrid ItemsSource="@FilteredRows"
+                      Columns="@Columns"
+                      CanUserSortColumns="true"
+                      SelectionMode="AwAUI.Controls.DataGrid.SelectionMode.Extended"
+                      HeadersVisibility="AwAUI.Controls.DataGrid.DataGridHeadersVisibility.Column"
+                      GridLines="AwAUI.Controls.DataGrid.DataGridGridLines.All"
+                      RowHeight="34"
+                      IsVirtualized="true"
+                      Overscan="4"
+                      SelectionChanged="OnSelectionChanged"
+                      Style="flex:1;min-height:0;" />
+        </div>
+    }
+
+    <div class="history-footer">
+        <text class="history-selection">@_selectionText.Value</text>
+        <div class="toolbar-spacer"></div>
+        <text class="tiny muted">点击列头排序 · 选中「名称 / 备注」按 F2/Enter 编辑 · Ctrl / Shift 多选 · 完整指标见导出 CSV</text>
+    </div>
+</div>

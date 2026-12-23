@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>AwScope.Desktop</RootNamespace>
+    <AssemblyName>AwScope</AssemblyName>
+    <AwAUIUseMarkup>false</AwAUIUseMarkup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Desktop.App" Version="0.3.8" />
+    <PackageReference Include="AwAUI.DevTools" Version="0.3.8" Condition="'$(Configuration)' == 'Debug'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AwScope.Ui\AwScope.Ui.csproj" />
+  </ItemGroup>
+</Project>

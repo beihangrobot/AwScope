@@ -1,0 +1,12 @@
+@using AwAUI
+@using AwAUI.Charts
+@using AwAUI.Controls
+@using AwAUI.Controls.DataGrid
+@using AwAUI.Controls.Primitives
+@using AwAUI.Icons.Lucide
+@using AwAUI.Svg
+@using AwAUI.Themes.Fluent
+@using AwScope.Core
+@using AwScope.Desktop
+@using AwScope.Desktop.Pages
+@using AwScope.Desktop.Components

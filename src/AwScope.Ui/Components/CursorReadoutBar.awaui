@@ -1,0 +1,6 @@
+<div class="readout-bar">
+    <text class="readout-dot">●</text>
+    <text class="readout-text">@_eng.CursorReadout</text>
+    <div class="toolbar-spacer"></div>
+    <text class="tiny muted">悬停波形可读取光标位置</text>
+</div>

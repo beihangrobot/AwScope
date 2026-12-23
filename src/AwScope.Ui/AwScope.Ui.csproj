@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Platform-neutral AwAUI UI library shared by the desktop and browser heads.
+       RootNamespace is kept as AwScope.Desktop so every existing page/component namespace stays stable. -->
+  <PropertyGroup>
+    <RootNamespace>AwScope.Desktop</RootNamespace>
+    <AssemblyName>AwScope.Ui</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI" Version="0.3.8" />
+    <PackageReference Include="AwAUI.Markup" Version="0.3.8" />
+    <PackageReference Include="AwAUI.Controls.DataGrid" Version="0.3.8" />
+    <PackageReference Include="AwAUI.Charts" Version="0.3.8" />
+    <PackageReference Include="AwAUI.Icons.Lucide" Version="0.3.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AwScope.Core\AwScope.Core.csproj" />
+  </ItemGroup>
+</Project>

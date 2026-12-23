@@ -1,0 +1,90 @@
+<div class="channel-editor">
+    <div class="form-col">
+        <div class="form-row form-row-check">
+            <CheckBox IsChecked="@_ch.Enabled" IsCheckedChanged="OnEnabledChanged">启用通道</CheckBox>
+            <div class="toolbar-spacer"></div>
+            <text class="field-label">轨迹颜色</text>
+            <ColorPicker Color="@_ch.Color"
+                         ColorChanged="OnColorChanged"
+                         IsEnabled="@_ch.CanEditColor"
+                         IsAlphaEnabled="false"
+                         IsHexInputVisible="false" />
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">波形</text>
+            <ComboBox ItemsSource="@WaveformCatalog.Names"
+                      SelectedIndex="@_ch.Waveform"
+                      SelectedIndexChanged="OnWaveformChanged"
+                      IsEnabled="@_ch.CanEditWaveform"
+                      AriaLabel="波形类型" />
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">频率</text>
+            <NumericUpDown Value="@_ch.Frequency"
+                           ValueChanged="OnFrequencyChanged"
+                           Minimum="10" Maximum="10000" Increment="10" FormatString="0"
+                           IsEnabled="@_ch.CanEditFrequency"
+                           AriaLabel="频率 Hz" />
+            <text class="unit">Hz</text>
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">幅值</text>
+            <NumericUpDown Value="@_ch.Amplitude"
+                           ValueChanged="OnAmplitudeChanged"
+                           Minimum="0" Maximum="5" Increment="0.1" FormatString="0.00"
+                           IsEnabled="@_ch.CanEditAmplitude"
+                           AriaLabel="幅值（峰值）V" />
+            <text class="unit">Vp</text>
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">偏置</text>
+            <NumericUpDown Value="@_ch.Offset"
+                           ValueChanged="OnOffsetChanged"
+                           Minimum="-2" Maximum="2" Increment="0.05" FormatString="0.00"
+                           IsEnabled="@_ch.CanEditOffset"
+                           AriaLabel="偏置 V" />
+            <text class="unit">V</text>
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">相位</text>
+            <Slider Minimum="0" Maximum="360" SmallChange="1"
+                    Value="@_ch.Phase" ValueChanged="OnPhaseChanged"
+                    IsEnabled="@_ch.CanEditPhase" />
+            <text class="unit">@(_ch.Phase.ToString("0"))°</text>
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">占空比</text>
+            <Slider Minimum="5" Maximum="95" SmallChange="1"
+                    Value="@_ch.Duty" ValueChanged="OnDutyChanged"
+                    IsEnabled="@_ch.CanEditDuty" />
+            <text class="unit">@(_ch.Duty.ToString("0"))%</text>
+        </div>
+
+        <div class="form-row">
+            <text class="field-label">噪声</text>
+            <Slider Minimum="0" Maximum="1" SmallChange="0.01"
+                    Value="@_ch.Noise" ValueChanged="OnNoiseChanged"
+                    IsEnabled="@_ch.CanEditNoise" />
+            <text class="unit">@(_ch.Noise.ToString("0.00"))V</text>
+        </div>
+
+        @if (_ch.IsNoise)
+        {
+            <text class="tiny muted form-note">白噪声：用「幅值」作为噪声标准差 σ；频率、相位、占空比不参与计算。</text>
+        }
+        else if (!_ch.UsesDuty)
+        {
+            <text class="tiny muted form-note">占空比只对方波 / 脉冲波生效。噪声为叠加的 RMS 噪声。</text>
+        }
+        else
+        {
+            <text class="tiny muted form-note">占空比只对方波 / 脉冲波生效。噪声为叠加的 RMS 噪声。</text>
+        }
+    </div>
+</div>

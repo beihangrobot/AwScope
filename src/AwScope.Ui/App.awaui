@@ -1,0 +1,127 @@
+<div class="app-root">
+    @if (ShowDesktopTitleBar)
+    {
+        <div class="@TitleBarClass" data-window-region="caption">
+            <div class="titlebar-brand">
+                <div class="titlebar-logo"><text>◈</text></div>
+                <text class="titlebar-name">AwScope</text>
+                <text class="titlebar-divider">/</text>
+                <text class="titlebar-desc">模拟示波器 · 跨平台工作台</text>
+            </div>
+            <div class="titlebar-spacer"></div>
+            @if (ShowWindowButtons)
+            {
+                <div class="window-buttons">
+                    <AwAUI.UI.Button class="win-btn"
+                                     data-window-region="minimize"
+                                     aria-label="最小化"
+                                     @onclick="MinimizeWindow">−</AwAUI.UI.Button>
+                    <AwAUI.UI.Button class="win-btn"
+                                     data-window-region="maximize"
+                                     aria-label="最大化或还原"
+                                     @onclick="ToggleMaximizeWindow">@MaximizeGlyph</AwAUI.UI.Button>
+                    <AwAUI.UI.Button class="win-btn win-btn-close"
+                                     data-window-region="close"
+                                     aria-label="关闭"
+                                     @onclick="CloseWindow">×</AwAUI.UI.Button>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="app-body">
+        <SplitView DisplayMode="SplitViewDisplayMode.Inline"
+                   OpenPaneLength="256"
+                   CompactPaneLength="52"
+                   IsPaneOpen="true"
+                   IsLightDismissEnabled="false"
+                   PaneAriaLabel="主导航"
+                   Class="app-shell">
+            <Pane>
+                <div class="app-pane">
+                    <div class="brand">
+                        <div class="brand-mark"><text>◈</text></div>
+                        <div class="brand-copy">
+                            <text class="brand-name">AwScope</text>
+                            <text class="brand-sub">模拟示波器工作台</text>
+                        </div>
+                    </div>
+
+                    <text class="nav-section-label">功能导航</text>
+                    <div class="nav-list">
+                        @foreach (var item in _navItems)
+                        {
+                            <Button @key="item.Index"
+                                    Class="@(item.Index == _shell.Page.Value ? "nav-item is-active" : "nav-item")"
+                                    @onclick="() => SelectPage(item.Index)">
+                                <div class="nav-icon"><Icon Document="@item.Icon" Size="20px" /></div>
+                                <div class="nav-copy">
+                                    <text class="nav-title">@item.Title</text>
+                                    <text class="nav-desc">@item.Description</text>
+                                </div>
+                            </Button>
+                        }
+                    </div>
+
+                    <div class="pane-spacer"></div>
+
+                    <div class="pane-tip">
+                        <text class="pane-tip-title">程序生成信号</text>
+                        <text class="pane-tip-text">所有波形、测量与图表数据都由内置模拟信号源生成，不连接真实仪器。</text>
+                    </div>
+                    <div class="pane-footer">
+                        <text>AwAUI 0.3.8 · Fluent</text>
+                        <text>AwScope v0.1.0 · 跨平台</text>
+                    </div>
+                </div>
+            </Pane>
+
+            <div class="app-main">
+                <div class="topbar">
+                    <div class="topbar-copy">
+                        <text class="topbar-title">@CurrentTitle</text>
+                        <text class="topbar-subtitle">@CurrentSubtitle</text>
+                    </div>
+                    <div class="topbar-actions">
+                        <Button Class="theme-button" @onclick="ToggleTheme">
+                            <Icon Document="@ThemeIcon" Size="15px" />
+                            <text>@_shell.ThemeShortLabel</text>
+                        </Button>
+                        <div class="demo-pill"><text>演示模式</text></div>
+                    </div>
+                </div>
+                <div class="page-host">
+                    @if (_shell.Page.Value == 0)
+                    {
+                        <ScopePage />
+                    }
+                    else if (_shell.Page.Value == 1)
+                    {
+                        <AnalysisPage />
+                    }
+                    else if (_shell.Page.Value == 2)
+                    {
+                        <HistoryPage />
+                    }
+                    else
+                    {
+                        <SettingsPage />
+                    }
+                </div>
+            </div>
+        </SplitView>
+    </div>
+
+    @if (ShowDesktopTitleBar)
+    {
+        <!-- Invisible edge/corner hit-test strips: borderless window resizing via data-window-region. -->
+        <div class="rz rz-n" data-window-region="resize-n" aria-hidden="true"></div>
+        <div class="rz rz-s" data-window-region="resize-s" aria-hidden="true"></div>
+        <div class="rz rz-w" data-window-region="resize-w" aria-hidden="true"></div>
+        <div class="rz rz-e" data-window-region="resize-e" aria-hidden="true"></div>
+        <div class="rz rz-nw" data-window-region="resize-nw" aria-hidden="true"></div>
+        <div class="rz rz-ne" data-window-region="resize-ne" aria-hidden="true"></div>
+        <div class="rz rz-sw" data-window-region="resize-sw" aria-hidden="true"></div>
+        <div class="rz rz-se" data-window-region="resize-se" aria-hidden="true"></div>
+    }
+</div>

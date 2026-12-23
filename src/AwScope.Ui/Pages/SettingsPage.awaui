@@ -1,0 +1,86 @@
+<div class="page settings-page">
+    <div class="settings-scroll">
+        <div class="settings-grid">
+            <div class="analysis-card settings-card">
+                <text class="card-title">外观</text>
+                <text class="card-desc">立即生效；「跟随系统」会在系统浅色 / 深色切换时同步。</text>
+                <div class="settings-row">
+                    <text class="field-label">主题</text>
+                    <div class="inline-options">
+                        <RadioButton GroupName="appTheme"
+                                     IsChecked="@(_shell.Theme.Value == FluentThemeVariant.System)"
+                                     IsCheckedChanged="OnThemeSystem">跟随系统</RadioButton>
+                        <RadioButton GroupName="appTheme"
+                                     IsChecked="@(_shell.Theme.Value == FluentThemeVariant.Light)"
+                                     IsCheckedChanged="OnThemeLight">浅色</RadioButton>
+                        <RadioButton GroupName="appTheme"
+                                     IsChecked="@(_shell.Theme.Value == FluentThemeVariant.Dark)"
+                                     IsCheckedChanged="OnThemeDark">深色</RadioButton>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <ToggleSwitch IsChecked="@_shell.Compact.Value"
+                                  IsCheckedChanged="OnCompactChanged">紧凑密度</ToggleSwitch>
+                    <text class="tiny muted">压缩控件高度与间距，适合高密度桌面窗口。</text>
+                </div>
+            </div>
+
+            <div class="analysis-card settings-card">
+                <text class="card-title">采集</text>
+                <text class="card-desc">刷新率越高越流畅，CPU 占用也略高。</text>
+                <div class="settings-row">
+                    <text class="field-label">刷新率</text>
+                    <ComboBox ItemsSource="@ScopeOptions.RefreshLabels"
+                              SelectedIndex="@_m.RefreshIndex"
+                              SelectedIndexChanged="OnRefreshChanged"
+                              AriaLabel="采集刷新率" />
+                </div>
+                <div class="settings-row">
+                    <text class="field-label">当前采样率</text>
+                    <text>@((_m.SampleRateHz / 1000).ToString("0")) kSps · 时基 @_m.TimePerDivMs ms/div · 垂直 @_m.VoltsPerDiv V/div</text>
+                </div>
+                <text class="tiny muted">采样率、时基、垂直刻度、通道与触发参数都在「实时示波器」页面左侧调整。</text>
+            </div>
+        </div>
+
+        <div class="analysis-card settings-card">
+            <div class="about-head">
+                <div class="brand-mark big"><text>◈</text></div>
+                <div class="chart-card-titles">
+                    <text class="card-title">AwScope 模拟示波器 Demo · v0.1.0</text>
+                    <text class="card-desc">程序生成的模拟信号 · 基于 AwAUI 控件的教学演示程序（非真实测量仪器）</text>
+                </div>
+            </div>
+            <div class="about-facts">
+                <text>界面引擎：AwAUI 0.3.8（NuGet）· .NET 10 · Fluent 主题 · AwAUI.Markup / Charts / DataGrid / Icons.Lucide · Browser 端用 AwAUI.Browser.App</text>
+                <text>一套代码多端运行：Windows / macOS / Linux 桌面（AwAUI.Desktop.App）与 WebAssembly 浏览器（AwAUI.Browser.App）共用 AwScope.Core 与 AwScope.Ui 的页面、图表、服务；桌面窗口壳自绘，Web 为全画布单视图；文件保存走 Platform.Files。</text>
+                <text>数据来源：内置信号发生器、窗函数 DFT 谐波投影、零交叉测量与波形分段统计；无外部数据文件、无硬件连接。</text>
+                <text>信号波形：正弦 / 方波 / 三角 / 锯齿 / 脉冲 / 白噪声 · 采样率 50 / 100 / 200 kSps · 单次捕获 2048 点。</text>
+            </div>
+            <div class="about-links">
+                <HyperlinkButton NavigateUri="https://awaui.com/docs" OnNavigate="OnNavigateDocs">AwAUI 官方文档</HyperlinkButton>
+                <HyperlinkButton NavigateUri="https://awaui.com" OnNavigate="OnNavigateDocs">awaui.com</HyperlinkButton>
+                <text class="tiny muted">（HyperlinkButton 不自动打开链接，由 OnNavigate 经 Platform.Launcher 处理）</text>
+            </div>
+        </div>
+
+        <div class="analysis-card settings-card">
+            <Expander Header="@("本 Demo 用到的控件与图表（点击展开）")" DefaultIsExpanded="false">
+                <div class="check-list">
+                    <text class="check-title">AwAUI.Charts（全部 6 个）</text>
+                    <text class="check-item">StreamingLineChart（实时示波器） · LineChart（时域波形） · BarChart（谐波幅值） · PieChart（能量构成） · ScatterChart（XY 李萨如） · CandlestickChart（分段 OHLC）</text>
+                    <text class="check-title">DataGrid（2 张）</text>
+                    <text class="check-item">采样点明细：2048 行、虚拟化、只读、列头排序、行选择读数 · 捕获历史：8 列宽排概览（名称 / 时间 / 波形 / 实测频率 / Vpp / Vrms / THD / 备注），排序、Extended 多选、搜索 / 波形筛选、名称与备注内联编辑、删除、19 列完整 CSV 导出</text>
+                    <text class="check-title">一套 UI，双端宿主</text>
+                    <text class="check-item">AwScope.Ui（net10.0）：共享 Application + 全部 AwAUI 页面 / 组件 / 状态 / 服务 · AwScope.Desktop（AwAUI.Desktop.App，WinExe）：自绘无边框窗口 · AwScope.Browser（AwAUI.Browser.App，Microsoft.NET.Sdk.WebAssembly，net10.0-browser）：静态站点 + WebGL2（不可用时 2D Canvas 软件渲染）· 中文回退字体 Noto Sans SC OTF（OFL 1.1，Browser 入口预加载）</text>
+                    <text class="check-title">窗口与导航</text>
+                    <text class="check-item">桌面自绘通用标题栏：WindowDecorations.None 无系统标题栏 + data-window-region 原生命中（拖动、双击最大化、8 方向缩放）· 唯一一套最小化 / 最大化 / 关闭按钮；Browser 单视图隐藏该标题栏 · 两端共用 256px 图标大导航（图标 + 主标题 + 副标题，选中态高亮，稳定 key 循环渲染）</text>
+                    <text class="check-title">操作与输入</text>
+                    <text class="check-item">Button · ToggleButton · RadioButton · CheckBox · ToggleSwitch · Slider · NumericUpDown · ComboBox · TextBox · ColorPicker · SplitView · TabControl · Expander · HyperlinkButton · MenuFlyout / MenuFlyoutItem</text>
+                    <text class="check-title">反馈与布局</text>
+                    <text class="check-item">InfoBar · ProgressBar · ProgressRing · ItemsRepeater · ToolTip · Icon + LucideIcons · Border / CSS flex &amp; grid · ScrollViewer 内容滚动</text>
+                </div>
+            </Expander>
+        </div>
+    </div>
+</div>

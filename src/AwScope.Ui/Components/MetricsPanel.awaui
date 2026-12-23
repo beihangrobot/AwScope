@@ -1,0 +1,23 @@
+<div class="metrics-panel">
+    <div class="metrics-head">
+        <text class="section-title">测量</text>
+        <text class="tiny muted">基于最新 2048 点 · 约 4 次/秒刷新 · @(_m.MeasurementChannel == 0 ? "CH1" : "CH2")</text>
+        <ToolTip Content="@MetricsHelp">
+            <div class="help-button"><text>指标说明</text></div>
+        </ToolTip>
+        <div class="toolbar-spacer"></div>
+        <text class="field-label">测量通道</text>
+        <ComboBox ItemsSource="@ChannelLabels"
+                  SelectedIndex="@_m.MeasurementChannel"
+                  SelectedIndexChanged="OnChannelChanged"
+                  AriaLabel="测量通道" />
+    </div>
+    <ItemsRepeater ItemsSource="@Cards"
+                   Lanes="5"
+                   ItemWidth="150"
+                   ItemHeight="62"
+                   RowGap="6"
+                   ColumnGap="6"
+                   ItemTemplate="RenderCard"
+                   Style="height:132px;" />
+</div>

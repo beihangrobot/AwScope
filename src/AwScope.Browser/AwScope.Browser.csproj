@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- WebAssembly head: shares AwScope.Core and the AwAUI UI library with the desktop app.
+       No page markup lives here; this project only boots the shared AwScopeApplication. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AwScope.Browser</RootNamespace>
+    <AssemblyName>AwScope.Browser</AssemblyName>
+    <AwAUIUseMarkup>false</AwAUIUseMarkup>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AwAUI.Browser.App" Version="0.3.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AwScope.Ui\AwScope.Ui.csproj" />
+  </ItemGroup>
+</Project>
