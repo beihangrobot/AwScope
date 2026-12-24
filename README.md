@@ -4,7 +4,7 @@
 
 > `AwAUI-main` 仅作为 API 用法参考，**没有**通过 ProjectReference / 源码拷贝进入本解决方案；所有 AwAUI 功能都来自 NuGet 包。
 
-> **GitHub 发布副本**：本仓库是 AwScope 的 GitHub 版本（默认分支 `main`，使用独立 remote），Gitee 镜像另行维护；功能与代码和 Gitee 版本同源。
+> **GitHub 发布副本**：本仓库是 AwScope 的 GitHub 版本（默认分支 `main`，使用独立 remote），Gitee 镜像另行维护；功能与代码和 Gitee 版本同源。GitHub 仓库话题：`awaui`。
 
 > **AI Agent 使用声明**：本项目的实现、多轮 UI 重构、测试与文档由 **DeepSeek Harness 编程代理（模型 `deepseek-flash`）** 在人类用户的需求、截图反馈与验收决策下完成；详见文末「AI Agent 使用信息」。AI 生成内容可能存在错误，请使用者按实际需求复核。
 
