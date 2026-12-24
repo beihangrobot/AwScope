@@ -37,9 +37,9 @@
                 </div>
                 <div class="settings-row">
                     <text class="field-label">当前采样率</text>
-                    <text>@((_m.SampleRateHz / 1000).ToString("0")) kSps · 时基 @_m.TimePerDivMs ms/div · 垂直 @_m.VoltsPerDiv V/div</text>
+                    <text>@((_m.SampleRateHz / 1000).ToString("0")) kSps · 时基 @(_m.TimePerDivMs.ToString("0.###")) ms/div · 窗口 @_m.WindowSamples 点（@(_m.WindowSpanMs.ToString("0.##")) ms）· 垂直 @_m.VoltsPerDiv V/div</text>
                 </div>
-                <text class="tiny muted">采样率、时基、垂直刻度、通道与触发参数都在「实时示波器」页面左侧调整。</text>
+                <text class="tiny muted">采样率、窗口点数、垂直刻度、通道与触发参数都在「实时示波器」页面左侧调整；窗口时基由 点数 ÷ 采样率 推导。</text>
             </div>
         </div>
 
@@ -73,6 +73,8 @@
                     <text class="check-item">采样点明细：2048 行、虚拟化、只读、列头排序、行选择读数 · 捕获历史：8 列宽排概览（名称 / 时间 / 波形 / 实测频率 / Vpp / Vrms / THD / 备注），排序、Extended 多选、搜索 / 波形筛选、名称与备注内联编辑、删除、19 列完整 CSV 导出</text>
                     <text class="check-title">一套 UI，双端宿主</text>
                     <text class="check-item">AwScope.Ui（net10.0）：共享 Application + 全部 AwAUI 页面 / 组件 / 状态 / 服务 · AwScope.Desktop（AwAUI.Desktop.App，WinExe）：自绘无边框窗口 · AwScope.Browser（AwAUI.Browser.App，Microsoft.NET.Sdk.WebAssembly，net10.0-browser）：静态站点 + WebGL2（不可用时 2D Canvas 软件渲染）· 中文回退字体 Noto Sans SC OTF（OFL 1.1，Browser 入口预加载）</text>
+                    <text class="check-title">实时视图与窗口</text>
+                    <text class="check-item">实时波形卡片可切换：时域 StreamingLineChart / FFT 频谱（LineChart，Hann 窗，最近 ≤ 32768 点，最大池化到 256 个显示点）/ 眼图分析（LineChart，跟随测量通道，按符号率折叠 2 UI，最多 24 条重叠轨迹）· 采集窗口点数 NumericUpDown 100–100000 可调（默认 1000），附 100 / 1k / 10k / 100k 快捷按钮；时基与窗口时长由点数 ÷ 采样率派生</text>
                     <text class="check-title">窗口与导航</text>
                     <text class="check-item">桌面自绘通用标题栏：WindowDecorations.None 无系统标题栏 + data-window-region 原生命中（拖动、双击最大化、8 方向缩放）· 唯一一套最小化 / 最大化 / 关闭按钮；Browser 单视图隐藏该标题栏 · 两端共用 256px 图标大导航（图标 + 主标题 + 副标题，选中态高亮，稳定 key 循环渲染）</text>
                     <text class="check-title">操作与输入</text>

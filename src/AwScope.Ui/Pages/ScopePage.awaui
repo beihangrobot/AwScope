@@ -72,11 +72,22 @@
                 <Expander Header="@("显示设置")" DefaultIsExpanded="true">
                     <div class="form-col">
                         <div class="form-row">
+                            <text class="field-label">窗口点数</text>
+                            <NumericUpDown Value="@((double)_m.WindowSamples)"
+                                           ValueChanged="OnWindowSamplesChanged"
+                                           Minimum="100" Maximum="100000" Increment="100" FormatString="0"
+                                           AriaLabel="采集窗口点数（100 到 100000）" />
+                            <text class="unit">点</text>
+                        </div>
+                        <div class="window-quick-row">
+                            <Button Class="quick-chip" @onclick="() => SetWindowSamples(100)">100</Button>
+                            <Button Class="quick-chip" @onclick="() => SetWindowSamples(1000)">1k</Button>
+                            <Button Class="quick-chip" @onclick="() => SetWindowSamples(10000)">10k</Button>
+                            <Button Class="quick-chip" @onclick="() => SetWindowSamples(100000)">100k</Button>
+                        </div>
+                        <div class="form-row">
                             <text class="field-label">时基</text>
-                            <ComboBox ItemsSource="@ScopeOptions.TimePerDivLabels"
-                                      SelectedIndex="@_m.TimePerDivIndex"
-                                      SelectedIndexChanged="OnTimeBaseChanged"
-                                      AriaLabel="时基" />
+                            <text class="tiny">@TimeBaseText</text>
                         </div>
                         <div class="form-row">
                             <text class="field-label">垂直</text>
@@ -98,6 +109,7 @@
                         <div class="form-row form-row-check">
                             <ToggleSwitch IsChecked="@_m.ShowCrosshair" IsCheckedChanged="OnCrosshairChanged">显示十字光标</ToggleSwitch>
                         </div>
+                        <text class="tiny muted">100–100000 点可调 · 窗口时长 = 点数 ÷ 采样率</text>
                     </div>
                 </Expander>
             </div>
@@ -109,16 +121,30 @@
             <div class="chart-card">
                 <div class="chart-card-head">
                     <div class="chart-card-titles">
-                        <text class="card-title">实时波形</text>
-                        <text class="card-desc">StreamingLineChart · 环形缓冲 · X = 时间 (ms) · Y = 电压 (V)</text>
+                        <text class="card-title">@LiveViewTitle</text>
+                        <text class="card-desc">@LiveViewDescription</text>
                     </div>
-                    <div class="chart-badges">
-                        <text class="badge">@_m.WindowSamples 点窗口</text>
-                        <text class="badge badge-blue">STREAMING</text>
+                    <div class="chart-head-actions">
+                        <div class="chart-view-switch">
+                            <Button Class="@WaveViewClass" @onclick="() => SetLiveView(0)">波形</Button>
+                            <Button Class="@FftViewClass" @onclick="() => SetLiveView(1)">FFT</Button>
+                            <Button Class="@EyeViewClass" @onclick="() => SetLiveView(2)">眼图</Button>
+                        </div>
+                        <div class="chart-badges">
+                            <text class="badge">@WindowBadgeText</text>
+                            <text class="badge badge-blue">@LiveViewBadge</text>
+                        </div>
                     </div>
                 </div>
-                <div class="live-chart-wrap">@AppServices.LiveChartHost</div>
-                <CursorReadoutBar />
+                <div class="@WaveHostClass">@AppServices.LiveChartHost</div>
+                <div class="@AnalysisHostClass">@AppServices.LiveAnalysisHost</div>
+                <div class="@WaveReadoutClass"><CursorReadoutBar /></div>
+                <div class="@AnalysisReadoutClass">
+                    <div class="readout-bar">
+                        <text class="readout-dot">●</text>
+                        <text class="readout-text">@AnalysisReadoutText</text>
+                    </div>
+                </div>
             </div>
 
             @if (_eng.Phase == EnginePhase.Collecting)

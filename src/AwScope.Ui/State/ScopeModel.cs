@@ -127,13 +127,14 @@ public sealed class ScopeModel
     readonly State<double> _triggerLevel = new(0);
     readonly State<bool> _showGrid = new(true);
     readonly State<bool> _showCrosshair = new(true);
-    readonly State<int> _timePerDivIndex = new(3);
+    readonly State<int> _windowSamples = new(ScopeOptions.WindowPointsDefault);
     readonly State<int> _voltsPerDivIndex = new(2);
     readonly State<int> _sampleRateIndex = new(1);
     readonly State<int> _refreshIndex = new(0);
     readonly State<int> _presetIndex = new(0);
     readonly State<int> _measurementChannel = new(0);
     readonly State<int> _selectedChannelTab = new(0);
+    readonly State<int> _liveViewMode = new(0);
 
     public ChannelEditState[] Channels { get; }
     public ChannelEditState Ch1 => Channels[0];
@@ -154,22 +155,30 @@ public sealed class ScopeModel
     public double TriggerLevel { get => _triggerLevel.Value; set => _triggerLevel.Value = Math.Clamp(value, -5, 5); }
     public bool ShowGrid { get => _showGrid.Value; set => _showGrid.Value = value; }
     public bool ShowCrosshair { get => _showCrosshair.Value; set => _showCrosshair.Value = value; }
-    public int TimePerDivIndex { get => _timePerDivIndex.Value; set => _timePerDivIndex.Value = Math.Clamp(value, 0, ScopeOptions.TimePerDivMs.Length - 1); }
+    /// <summary>Visible window in samples. 100–100000; timebase is derived from it and the sample rate.</summary>
+    public int WindowSamples
+    {
+        get => _windowSamples.Value;
+        set => _windowSamples.Value = Math.Clamp(value, ScopeOptions.WindowPointsMin, ScopeOptions.WindowPointsMax);
+    }
     public int VoltsPerDivIndex { get => _voltsPerDivIndex.Value; set => _voltsPerDivIndex.Value = Math.Clamp(value, 0, ScopeOptions.VoltsPerDiv.Length - 1); }
     public int SampleRateIndex { get => _sampleRateIndex.Value; set => _sampleRateIndex.Value = Math.Clamp(value, 0, ScopeOptions.SampleRates.Length - 1); }
     public int RefreshIndex { get => _refreshIndex.Value; set => _refreshIndex.Value = Math.Clamp(value, 0, ScopeOptions.RefreshRates.Length - 1); }
     public int PresetIndex { get => _presetIndex.Value; set => _presetIndex.Value = Math.Clamp(value, 0, PresetCatalog.All.Length - 1); }
     public int MeasurementChannel { get => _measurementChannel.Value; set => _measurementChannel.Value = value == 0 ? 0 : 1; }
     public int SelectedChannelTab { get => _selectedChannelTab.Value; set => _selectedChannelTab.Value = value == 0 ? 0 : 1; }
+    /// <summary>0 = time-domain waveform, 1 = FFT spectrum, 2 = eye diagram.</summary>
+    public int LiveViewMode { get => _liveViewMode.Value; set => _liveViewMode.Value = Math.Clamp(value, 0, 2); }
 
     public double SampleRateHz => ScopeOptions.SampleRates[SampleRateIndex];
-    public double TimePerDivMs => ScopeOptions.TimePerDivMs[TimePerDivIndex];
     public double VoltsPerDiv => ScopeOptions.VoltsPerDiv[VoltsPerDivIndex];
     public int RefreshHz => ScopeOptions.RefreshRates[RefreshIndex];
 
-    /// <summary>Visible window in samples: 10 horizontal divisions × time/div × sample rate.</summary>
-    public int WindowSamples => Math.Max(16, Math.Min(ScopeOptions.RingCapacity,
-        (int)Math.Round(SampleRateHz * TimePerDivMs * 10.0 / 1000.0)));
+    /// <summary>Actual duration of the visible sample window (ms).</summary>
+    public double WindowSpanMs => WindowSamples * 1000.0 / SampleRateHz;
+
+    /// <summary>Derived horizontal scale for the visible window: duration / 10 divisions.</summary>
+    public double TimePerDivMs => WindowSpanMs / 10.0;
 
     public bool AnyChannelEnabled => Ch1.Enabled || Ch2.Enabled;
 
@@ -181,7 +190,7 @@ public sealed class ScopeModel
         Ch1.LoadFrom(preset.Ch1);
         Ch2.LoadFrom(preset.Ch2);
         SampleRateIndex = ScopeOptions.NearestIndex(ScopeOptions.SampleRates, preset.SampleRateHz);
-        TimePerDivIndex = ScopeOptions.NearestIndex(ScopeOptions.TimePerDivMs, preset.TimePerDivMs);
+        WindowSamples = (int)Math.Round(preset.TimePerDivMs * 10.0 * SampleRateHz / 1000.0);
         VoltsPerDivIndex = ScopeOptions.NearestIndex(ScopeOptions.VoltsPerDiv, preset.VoltsPerDiv);
         TriggerSource = Ch1.Enabled ? 0 : Ch2.Enabled ? 1 : 0;
         TriggerEdge = 0;

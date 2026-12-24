@@ -36,6 +36,7 @@ public sealed class AcquisitionEngine
     readonly State<bool> _isRunning = new(true);
     readonly State<EnginePhase> _phase = new(EnginePhase.Running);
     readonly State<double> _captureProgress = new(0);
+    readonly State<int> _liveViewRevision = new(0);
     readonly State<ChannelAnalysis?> _liveAnalysis = new((ChannelAnalysis?)null);
     readonly State<InfoBarSeverity> _bannerSeverity = new(InfoBarSeverity.Informational);
     readonly State<string> _bannerTitle = new("正在运行");
@@ -71,6 +72,8 @@ public sealed class AcquisitionEngine
     public bool IsRunning => _isRunning.Value;
     public EnginePhase Phase => _phase.Value;
     public double CaptureProgress => _captureProgress.Value;
+    /// <summary>Incremented on the analysis cadence while FFT / eye views are visible.</summary>
+    public int LiveViewRevision => _liveViewRevision.Value;
     public ChannelAnalysis? LiveAnalysis => _liveAnalysis.Value;
     public InfoBarSeverity BannerSeverity => _bannerSeverity.Value;
     public string BannerTitle => _bannerTitle.Value;
@@ -102,6 +105,18 @@ public sealed class AcquisitionEngine
         }
         string x = hit.XValue.HasValue ? $"t = {hit.XValue.Value:0.000} ms · " : "";
         _cursorReadout.Value = $"{x}{hit.SeriesName} = {hit.Value:0.000} V";
+    }
+
+    /// <summary>Copies up to <paramref name="maxCount"/> newest samples of one channel (no lock needed: UI thread).</summary>
+    public double[] CopyLiveSamples(int channel, int maxCount)
+    {
+        if (maxCount <= 0) return [];
+        var hist = channel == 0 ? _h1 : _h2;
+        int count = Math.Min(maxCount, hist.Count);
+        if (count <= 0) return [];
+        var result = new double[count];
+        hist.CopyLastY(count, result);
+        return result;
     }
 
     public void Attach(UIClock? clock)
@@ -213,17 +228,34 @@ public sealed class AcquisitionEngine
             }
         }
 
-        _ring1.Color = _m.Ch1.Color;
-        _ring2.Color = _m.Ch2.Color;
-        int window = Math.Clamp(_m.WindowSamples, 16, ScopeOptions.RingCapacity);
-        if (_m.Ch1.Enabled) _h1.CopyLastTo(_ring1, window); else _ring1.Clear();
-        if (_m.Ch2.Enabled) _h2.CopyLastTo(_ring2, window); else _ring2.Clear();
+        CopyWindowToRings();
         _chart?.InvalidateData();
 
         _tickCount++;
         int every = Math.Max(1, refresh / 8);
         if (_tickCount % every == 0) UpdateLiveMetrics();
+        int viewEvery = Math.Max(1, refresh / 4);
+        if (_m.LiveViewMode != 0 && _tickCount % viewEvery == 0)
+            _liveViewRevision.Value = _liveViewRevision.Value + 1;
         UpdateAmbientBanner();
+    }
+
+    void CopyWindowToRings()
+    {
+        int window = Math.Clamp(_m.WindowSamples, ScopeOptions.WindowPointsMin, ScopeOptions.RingCapacity);
+        _ring1.Color = _m.Ch1.Color;
+        _ring2.Color = _m.Ch2.Color;
+        if (_m.Ch1.Enabled) _h1.CopyLastTo(_ring1, window); else _ring1.Clear();
+        if (_m.Ch2.Enabled) _h2.CopyLastTo(_ring2, window); else _ring2.Clear();
+    }
+
+    /// <summary>Re-slices the current window immediately (e.g. after a point-count change while paused).</summary>
+    public void RefreshLiveWindow()
+    {
+        CopyWindowToRings();
+        _chart?.InvalidateData();
+        if (_m.LiveViewMode != 0) _liveViewRevision.Value = _liveViewRevision.Value + 1;
+        UpdateAmbientBanner(force: true);
     }
 
     void UpdateLiveMetrics()
@@ -235,7 +267,7 @@ public sealed class AcquisitionEngine
         _liveAnalysis.Value = SignalAnalyzer.AnalyzeChannel(_metricBuf.AsSpan(0, count), _m.SampleRateHz);
     }
 
-    void UpdateAmbientBanner()
+    void UpdateAmbientBanner(bool force = false)
     {
         if (_phase.Value is EnginePhase.Armed or EnginePhase.Collecting) return;
         bool any = _m.AnyChannelEnabled;
@@ -250,7 +282,7 @@ public sealed class AcquisitionEngine
             : lowFs
                 ? $"当前采样率 {fs / 1000:0} kSps 低于建议值 {Math.Ceiling(fmax * 8 / 1000):0} kSps，波形与测量精度可能下降"
                 : null;
-        if (warning == _lastAmbientWarning) return;
+        if (warning == _lastAmbientWarning && !force) return;
         _lastAmbientWarning = warning;
         if (warning is not null)
         {
@@ -273,6 +305,7 @@ public sealed class AcquisitionEngine
         _timeMs = 0;
         _tickCount = 0;
         _liveAnalysis.Value = null;
+        _liveViewRevision.Value = _liveViewRevision.Value + 1;
         _chart?.InvalidateData();
     }
 
@@ -284,7 +317,7 @@ public sealed class AcquisitionEngine
     }
 
     string IdleDetail() =>
-        $"{_m.SampleRateHz / 1000:0} kSps · 时基 {_m.TimePerDivMs:0.##} ms/div · 垂直 {_m.VoltsPerDiv:0.##} V/div · 实时窗口 {_m.WindowSamples} 点 · 历史 {_store.Captures.Count}/{ScopeOptions.HistoryLimit}";
+        $"{_m.SampleRateHz / 1000:0} kSps · 实时窗口 {_m.WindowSamples} 点（{_m.WindowSpanMs:0.##} ms，时基 {_m.TimePerDivMs:0.###} ms/div）· 垂直 {_m.VoltsPerDiv:0.##} V/div · 历史 {_store.Captures.Count}/{ScopeOptions.HistoryLimit}";
 
     // ------------------------------------------------------------------ actions
 
@@ -375,6 +408,7 @@ public sealed class AcquisitionEngine
         _ring2.Clear();
         _timeMs = 0;
         _liveAnalysis.Value = null;
+        _liveViewRevision.Value = _liveViewRevision.Value + 1;
         _detector = null;
         _triggerIndex = -1;
         _captureProgress.Value = 0;
@@ -493,21 +527,12 @@ public sealed class AcquisitionEngine
         if (_m.Ch2.Enabled && _m.Ch2.UsesFrequency && _m.Ch2.Frequency > 0)
             fmin = fmin.HasValue ? Math.Min(fmin.Value, _m.Ch2.Frequency) : _m.Ch2.Frequency;
 
-        int tbIndex = _m.TimePerDivIndex;
+        _m.VoltsPerDivIndex = vIndex;
         if (fmin.HasValue)
         {
             double desiredWindowMs = 1000.0 / fmin.Value * 4.0;
-            double best = double.MaxValue;
-            for (int i = 0; i < ScopeOptions.TimePerDivMs.Length; i++)
-            {
-                double window = ScopeOptions.TimePerDivMs[i] * 10.0;
-                double ratio = Math.Abs(Math.Log(window / desiredWindowMs));
-                if (ratio < best) { best = ratio; tbIndex = i; }
-            }
+            _m.WindowSamples = (int)Math.Round(desiredWindowMs * _m.SampleRateHz / 1000.0);
         }
-
-        _m.VoltsPerDivIndex = vIndex;
-        if (fmin.HasValue) _m.TimePerDivIndex = tbIndex;
 
         int source = _m.Ch1.Enabled ? 0 : 1;
         _m.TriggerSource = source;
@@ -517,7 +542,7 @@ public sealed class AcquisitionEngine
         _m.TriggerLevel = Math.Round(mean, 2);
 
         SetBanner(InfoBarSeverity.Success, "自动设置完成",
-            $"{ScopeOptions.VoltsPerDiv[vIndex]:0.##} V/div · {ScopeOptions.TimePerDivMs[tbIndex]:0.##} ms/div · 触发电平 {mean:0.00} V · 触发源 {(source == 0 ? "CH1" : "CH2")}");
+            $"{ScopeOptions.VoltsPerDiv[vIndex]:0.##} V/div · 窗口 {_m.WindowSamples} 点（{_m.WindowSpanMs:0.##} ms，{_m.TimePerDivMs:0.###} ms/div）· 触发电平 {mean:0.00} V · 触发源 {(source == 0 ? "CH1" : "CH2")}");
     }
 
     double MaxAbsLast(SampleHistory hist, int count)

@@ -104,6 +104,14 @@ try {
 
   // Web layout has no desktop title bar: nav item centers are ~176 / 246 / 316 / 386.
   await shot('web-01-scope.png');
+  // Live-view segmented switch (relative to the 1440×900 web canvas): 波形 / FFT / 眼图.
+  await click(1122, 383, 1300); // FFT
+  await shot('web-07-scope-fft.png');
+  // Once FFT is active the shorter badge ("FFT" vs "STREAMING") right-aligns the whole action
+  // group ~32px further right, so the eye tab is now around x=1202 (not 1170).
+  await click(1202, 383, 1300); // eye
+  await shot('web-08-scope-eye.png');
+  await click(1106, 383, 600); // back to waveform (still in the shifted EYE layout)
   await click(130, 246);
   await shot('web-02-analysis.png');
   await click(130, 316);

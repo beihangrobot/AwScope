@@ -10,6 +10,7 @@ public static class AppServices
     public static CaptureStore Store { get; } = new();
     public static AcquisitionEngine Engine { get; } = new(Scope, Store);
     public static LiveChartHost LiveChartHost { get; } = new();
+    public static LiveAnalysisHost LiveAnalysisHost { get; } = new();
 
     public static bool Initialized { get; private set; }
 
